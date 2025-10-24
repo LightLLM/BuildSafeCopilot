@@ -1,0 +1,19 @@
+# BuildSafe Copilot Terraform Variables
+
+# GCP Project ID
+project_id = "your-project-id"
+
+# GCP Region
+region = "us-central1"
+
+# Environment
+environment = "dev"
+
+
+
+
+
+
+
+
+

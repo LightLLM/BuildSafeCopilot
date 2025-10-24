@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BuildSafe Copilot</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .chat-message {
+            max-width: 80%;
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 8px;
+        }
+        .user-message {
+            background-color: #3b82f6;
+            color: white;
+            margin-left: auto;
+        }
+        .assistant-message {
+            background-color: #f3f4f6;
+            color: black;
+        }
+        .citation {
+            background-color: #e5e7eb;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            margin: 2px;
+            display: inline-block;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-2xl font-bold text-blue-600">BuildSafe Copilot</h1>
+                    <p class="text-sm text-gray-600">
+                        AI-powered construction compliance with Elastic hybrid search and Vertex AI grounding
+                    </p>
+                </div>
+                <div class="px-2 py-1 bg-blue-100 text-blue-600 rounded-md text-sm">
+                    Elastic + Vertex AI
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container mx-auto px-4 py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Chat Interface -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-lg shadow-sm border h-96 flex flex-col">
+                    <div class="p-6 border-b">
+                        <h2 class="text-lg font-semibold flex items-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                            </svg>
+                            Compliance Assistant
+                        </h2>
+                    </div>
+                    <div class="flex-1 p-6 overflow-y-auto" id="chat-messages">
+                        <div class="text-center text-gray-500 py-8">
+                            Ask me about construction safety regulations, compliance requirements, or safety procedures.
+                        </div>
+                    </div>
+                    <div class="p-6 border-t">
+                        <form id="chat-form" class="flex gap-2">
+                            <input 
+                                type="text" 
+                                id="message-input" 
+                                placeholder="Ask about construction safety..." 
+                                class="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                required
+                            >
+                            <button 
+                                type="submit" 
+                                class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                                </svg>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions Panel -->
+            <div class="lg:col-span-1">
+                <div class="space-y-6">
+                    <!-- JSA Generation -->
+                    <div class="bg-white rounded-lg shadow-sm border">
+                        <div class="p-6 border-b">
+                            <h2 class="text-lg font-semibold flex items-center gap-2">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                                Generate JSA
+                            </h2>
+                        </div>
+                        <div class="p-6">
+                            <form id="jsa-form" class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Task Description</label>
+                                    <textarea 
+                                        id="task" 
+                                        placeholder="Describe the work task..." 
+                                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        rows="3"
+                                        required
+                                    ></textarea>
+                                </div>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Height (m)</label>
+                                        <input 
+                                            type="number" 
+                                            step="0.1" 
+                                            id="height" 
+                                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            required
+                                        >
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Wind Speed (km/h)</label>
+                                        <input 
+                                            type="number" 
+                                            id="wind" 
+                                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            required
+                                        >
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Crew Size</label>
+                                    <input 
+                                        type="number" 
+                                        min="1" 
+                                        id="crew" 
+                                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        required
+                                    >
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Trade</label>
+                                    <select 
+                                        id="trade" 
+                                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        required
+                                    >
+                                        <option value="">Select trade</option>
+                                        <option value="electrical">Electrical</option>
+                                        <option value="plumbing">Plumbing</option>
+                                        <option value="general">General</option>
+                                        <option value="structural">Structural</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Jurisdiction</label>
+                                    <select 
+                                        id="jurisdiction" 
+                                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        required
+                                    >
+                                        <option value="">Select jurisdiction</option>
+                                        <option value="SK">Saskatchewan</option>
+                                        <option value="ON">Ontario</option>
+                                        <option value="NS">Nova Scotia</option>
+                                        <option value="Federal">Federal</option>
+                                    </select>
+                                </div>
+                                <button 
+                                    type="submit" 
+                                    class="w-full px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                >
+                                    Generate JSA
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Audit Pack Generation -->
+                    <div class="bg-white rounded-lg shadow-sm border">
+                        <div class="p-6 border-b">
+                            <h2 class="text-lg font-semibold flex items-center gap-2">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                                </svg>
+                                Create Audit Pack
+                            </h2>
+                        </div>
+                        <div class="p-6">
+                            <form id="audit-form" class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Site Name</label>
+                                    <input 
+                                        type="text" 
+                                        id="site" 
+                                        placeholder="Enter site name..." 
+                                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        required
+                                    >
+                                </div>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
+                                        <input 
+                                            type="date" 
+                                            id="start_date" 
+                                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            required
+                                        >
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">End Date</label>
+                                        <input 
+                                            type="date" 
+                                            id="end_date" 
+                                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            required
+                                        >
+                                    </div>
+                                </div>
+                                <button 
+                                    type="submit" 
+                                    class="w-full px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500"
+                                >
+                                    Create Audit Pack
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const BACKEND_URL = 'http://localhost:8080';
+        
+        // Chat functionality
+        document.getElementById('chat-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const input = document.getElementById('message-input');
+            const message = input.value.trim();
+            if (!message) return;
+            
+            // Add user message
+            addMessage('user', message);
+            input.value = '';
+            
+            // Show loading
+            const loadingId = addMessage('assistant', 'Thinking...', true);
+            
+            try {
+                const response = await fetch(`${BACKEND_URL}/ask`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ query: message }),
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Failed to get response');
+                }
+                
+                const data = await response.json();
+                
+                // Remove loading message
+                document.getElementById(loadingId).remove();
+                
+                // Add assistant response
+                addMessage('assistant', data.answer, false, data.citations);
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById(loadingId).remove();
+                addMessage('assistant', 'Sorry, I encountered an error while processing your request.');
+            }
+        });
+        
+        function addMessage(role, content, isLoading = false, citations = []) {
+            const messagesContainer = document.getElementById('chat-messages');
+            const messageId = 'msg-' + Date.now();
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.id = messageId;
+            messageDiv.className = `chat-message ${role === 'user' ? 'user-message' : 'assistant-message'}`;
+            
+            let html = `<div>${content}</div>`;
+            
+            if (citations && citations.length > 0) {
+                html += '<div class="mt-2">';
+                citations.forEach(citation => {
+                    html += `<span class="citation" onclick="window.open('${citation.url}', '_blank')">[${citation.title}]</span>`;
+                });
+                html += '</div>';
+            }
+            
+            if (isLoading) {
+                html += '<div class="mt-2 text-sm text-gray-500">Loading...</div>';
+            }
+            
+            messageDiv.innerHTML = html;
+            messagesContainer.appendChild(messageDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            
+            return messageId;
+        }
+        
+        // JSA form functionality
+        document.getElementById('jsa-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = {
+                task: document.getElementById('task').value,
+                height_m: parseFloat(document.getElementById('height').value),
+                wind_kmh: parseFloat(document.getElementById('wind').value),
+                crew_size: parseInt(document.getElementById('crew').value),
+                equipment: ['Safety Harness', 'Hard Hat', 'Safety Glasses'], // Default equipment
+                trade: document.getElementById('trade').value,
+                jurisdiction: document.getElementById('jurisdiction').value
+            };
+            
+            try {
+                const response = await fetch(`${BACKEND_URL}/action/jsa`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(formData),
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Failed to generate JSA');
+                }
+                
+                const data = await response.json();
+                alert('JSA generated successfully! Download URL: ' + data.pdf_url);
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error generating JSA: ' + error.message);
+            }
+        });
+        
+        // Audit form functionality
+        document.getElementById('audit-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = {
+                site: document.getElementById('site').value,
+                start_date: document.getElementById('start_date').value,
+                end_date: document.getElementById('end_date').value,
+                trade: '',
+                jurisdiction: ''
+            };
+            
+            try {
+                const response = await fetch(`${BACKEND_URL}/action/audit-pack`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(formData),
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Failed to generate audit pack');
+                }
+                
+                const data = await response.json();
+                alert('Audit pack generated successfully! Download URL: ' + data.zip_url);
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error generating audit pack: ' + error.message);
+            }
+        });
+    </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
